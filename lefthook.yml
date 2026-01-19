@@ -12,19 +12,13 @@ pre-commit:
     imports:
       glob: "*.go"
       run: |
-        if command -v goimports &> /dev/null; then
-          goimports -w {staged_files}
-        else
-          echo "goimports не установлен - пропускаем"
-        fi
+        command -v goimports &> /dev/null || go install golang.org/x/tools/cmd/goimports@latest
+        goimports -w {staged_files}
     lint:
       glob: "*.go"
       run: |
-        if command -v golangci-lint &> /dev/null; then
-          golangci-lint run --fix
-        else
-          echo "golangci-lint не установлен - пропускаем"
-        fi
+        command -v golangci-lint &> /dev/null || go install github.com/golangci/golangci-lint/cmd/golangci-lint@latest
+        golangci-lint run --fix
       fail_text: |
         Линтер нашёл проблемы. Исправьте их или используйте:
         LEFTHOOK_EXCLUDE=lint git commit -m "message"
