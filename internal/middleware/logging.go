@@ -6,6 +6,7 @@ import (
 	"time"
 
 	"github.com/stelmakhdigital/todo_api/configs/logger/console"
+	"github.com/stelmakhdigital/todo_api/internal/utils"
 )
 
 // responseWriter оборачивает http.ResponseWriter для захвата кода статуса
@@ -36,6 +37,12 @@ func (rw *responseWriter) Write(b []byte) (int, error) {
 
 func LoggingMiddleware(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+
+		if utils.IsSkipURLPath(r.URL.Path) {
+			next.ServeHTTP(w, r)
+			return
+		}
+
 		start := time.Now()
 		wrapped := newResponseWriter(w)
 		next.ServeHTTP(wrapped, r)
