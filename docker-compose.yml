@@ -1,0 +1,27 @@
+x-environment-settings: &environment-settings
+  env_file: .docker-env
+  restart: always
+
+services:
+  todo-api-dev:
+    container_name: todo_api_dev
+    build:
+      context: .
+      dockerfile: Dockerfile
+      target: ${BUILD_STAGE:-dev}
+    image: todo_api:${TAG:-latest}
+    ports:
+      - "${APP_PORT:-8080}:8080"
+    volumes:
+      # Монтируем исходный код для hot reload
+      - .:/app
+      # Кеш для go modules
+      - go-modules:/go/pkg/mod
+      # Исключаем vendor и бинарники
+      - /app/vendor
+      - /app/bin
+    profiles:
+      - [all, dev]
+
+volumes:
+  go-modules:
