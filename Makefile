@@ -2,8 +2,9 @@
 .PHONY: build up swagger
 
 PROJECT ?= "todo_api"
+PROFILE ?= dev
+STAGE ?= dev
 TAG_VERSION ?=
-PROFILE ?=
 
 default: help
 
@@ -11,18 +12,30 @@ help: Makefile
 	@echo "\n Выбор команды для "$(PROJECT)" проекта:"
 	@sed -n 's/^##//p' $< | column -t -s ':' |  sed -e 's/^/ /'
 
+# $(if condition,then,else)
+
 ## - make build: Сборка проекта
 build:
-	BUILD_STAGE=${s} $(if $(TAG_VERSION),TAG=${TAG_VERSION}) docker compose -p ${PROJECT} --profile ${PROFILE} up -d --remove-orphans  --build
+	$(if $(STAGE),BUILD_STAGE=${STAGE}, BUILD_STAGE=dev) \
+	$(if $(TAG_VERSION),TAG=${TAG_VERSION}) \
+	docker compose -p ${PROJECT} --profile ${PROFILE} up --build -d --remove-orphans
 
-run_hook:
+
+## - make hook-commit: Запуск хука из группы pre-commit
+run-hook:
 	lefthook run pre-commit
 
+
+## - make lint: Запуск только линтера по всему проекту
 lint:
+	@echo "Проверка проекта линтером.."
 	if ! [ -x "$$(command -v golangci-lint)" ]; then \
+		echo "Пакет Golangci-lint не установлен. Установка..."; \
 		go install github.com/golangci/golangci-lint/cmd/golangci-lint@latest; \
 	fi
+	@export PATH="$$PATH:$$(go env GOPATH)/bin" && \
 	golangci-lint run ./...
+
 
 ## - make swagger: Генерация Swagger доки
 swagger:
