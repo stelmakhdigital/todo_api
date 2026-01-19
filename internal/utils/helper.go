@@ -1,6 +1,8 @@
 package utils
 
 import (
+	"fmt"
+	"net/http"
 	"strings"
 
 	"github.com/stelmakhdigital/todo_api/configs/environment"
@@ -21,4 +23,12 @@ func IsSkipURLPath(path string) bool {
 	}
 
 	return false
+}
+
+// VersionRoute позволяет версионировать эндпоинты
+//
+// Например: VersionRoute(mux, "GET", "/api", "/v1", "/liveness-probe", h.LivenessProbe)
+func VersionRoute(mux *http.ServeMux, method, rootPath, version, urlPath string, handler http.HandlerFunc) {
+	fullPath := fmt.Sprintf("%s %s%s%s", method, rootPath, version, urlPath)
+	mux.HandleFunc(fullPath, handler)
 }
