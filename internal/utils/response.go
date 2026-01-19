@@ -4,10 +4,14 @@ import (
 	"encoding/json"
 	"fmt"
 	"net/http"
+
+	"github.com/stelmakhdigital/todo_api/configs/logger/console"
 )
 
 type ErrorResponse struct {
+	Error   string `json:"error"`
 	Message string `json:"message"`
+	Code    int    `json:"code"`
 }
 
 func formatError(err interface{}) string {
@@ -23,12 +27,17 @@ func formatError(err interface{}) string {
 
 func ResponseJSON(w http.ResponseWriter, data interface{}, status int) {
 	w.WriteHeader(status)
-	json.NewEncoder(w).Encode(data)
+	if err := json.NewEncoder(w).Encode(data); err != nil {
+		console.Log.Error(fmt.Errorf("Не удалось преобразовать в JSON: %w", err))
+	}
 }
 
-func ErrorJSON(w http.ResponseWriter, message interface{}, status int) {
+func ErrorResponseJSON(w http.ResponseWriter, message interface{}, status int) {
 	w.WriteHeader(status)
-	json.NewEncoder(w).Encode(ErrorResponse{Message: formatError(message)})
+	err := json.NewEncoder(w).Encode(ErrorResponse{Error: http.StatusText(status), Message: formatError(message), Code: status})
+	if err != nil {
+		console.Log.Error(fmt.Errorf("Не удалось преобразовать в JSON: %w", err))
+	}
 }
 
 func ResponseStatus(w http.ResponseWriter, status int) {
