@@ -1,6 +1,7 @@
 package console
 
 import (
+	"fmt"
 	"log"
 	"os"
 )
@@ -44,32 +45,43 @@ func InitLogger(level int) {
 	}
 }
 
-func (l *Logger) Debug(message string) {
+func formatError(err interface{}) string {
+	switch v := err.(type) {
+	case error:
+		return v.Error()
+	case string:
+		return v
+	default:
+		return fmt.Sprintf("%v", v)
+	}
+}
+
+func (l *Logger) Debug(message interface{}) {
 	if logLevel <= debugNumber {
-		l.debug.Println(message)
+		l.debug.Println(formatError(message))
 	}
 }
 
-func (l *Logger) Info(message string) {
+func (l *Logger) Info(message interface{}) {
 	if logLevel <= infoNumber {
-		l.info.Println(message)
+		l.info.Println(formatError(message))
 	}
 }
 
-func (l *Logger) Warning(message string) {
+func (l *Logger) Warning(message interface{}) {
 	if logLevel <= warningNumber {
-		l.warning.Println(message)
+		l.warning.Println(formatError(message))
 	}
 }
 
-func (l *Logger) Error(message string) {
+func (l *Logger) Error(message interface{}) {
 	if logLevel <= errorNumber {
-		l.error.Println(message)
+		l.error.Println(formatError(message))
 	}
 }
 
-func (l *Logger) Critical(message string) {
+func (l *Logger) Critical(message interface{}) {
 	if logLevel <= criticalNumber {
-		l.error.Println(message)
+		l.error.Println(formatError(message))
 	}
 }

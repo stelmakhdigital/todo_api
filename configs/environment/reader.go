@@ -26,6 +26,9 @@ func NewConfigs() *Configs {
 			Port:     getEnv("APP_PORT", 8181),
 			LogLevel: getEnv("APP_LOG_LEVEL", 20),
 		},
+		Utils: UtilsConf{
+			SkipUrls: getEnv("APP_UTILS_SKIP_URLS", "swagger, liveness-probe, readiness-probe"),
+		},
 	}
 	return AppConfigs
 }

@@ -1,8 +1,9 @@
 package environment
 
 type Configs struct {
-	App AppConf
-	Api ApiConf
+	App   AppConf
+	Api   ApiConf
+	Utils UtilsConf
 }
 
 type AppConf struct {
@@ -14,4 +15,8 @@ type AppConf struct {
 type ApiConf struct {
 	Prefix  string
 	Version string
+}
+
+type UtilsConf struct {
+	SkipUrls string
 }
