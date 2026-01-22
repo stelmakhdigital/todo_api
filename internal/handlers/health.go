@@ -15,8 +15,8 @@ func NewHealthHandler() *HealthHandler {
 }
 
 func (h *HealthHandler) RegisterRoutes(mux *http.ServeMux, rootPath string) {
-	utils.VersionRoute(mux, "GET", rootPath, "/"+environment.AppConfigs.Api.Version, "/liveness-probe", h.LivenessProbe)
-	utils.VersionRoute(mux, "GET", rootPath, "/"+environment.AppConfigs.Api.Version, "/readiness-probe", h.ReadinessProbe)
+	VersionRoute(mux, "GET", rootPath, "/"+environment.AppConfigs.Api.Version, "/liveness-probe", h.LivenessProbe)
+	VersionRoute(mux, "GET", rootPath, "/"+environment.AppConfigs.Api.Version, "/readiness-probe", h.ReadinessProbe)
 }
 
 // @Summary Проверка доступности сервиса
