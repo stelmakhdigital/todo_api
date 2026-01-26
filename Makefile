@@ -34,7 +34,7 @@ lint:
 		go install github.com/golangci/golangci-lint/cmd/golangci-lint@latest; \
 	fi
 	@export PATH="$$PATH:$$(go env GOPATH)/bin" && \
-	golangci-lint run ./...
+	golangci-lint run ./... ${LINT_ARGS}
 
 
 ## - make test: Запуск тестов
