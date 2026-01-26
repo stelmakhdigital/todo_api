@@ -1,6 +1,7 @@
 package app
 
 import (
+	"context"
 	"fmt"
 	"net/http"
 	"os"
@@ -15,10 +16,8 @@ import (
 	"github.com/stelmakhdigital/todo_api/internal/service"
 )
 
-func Run() {
-	environment.NewConfigs()
-	console.InitLogger(environment.AppConfigs.App.LogLevel)
-	hostPath := fmt.Sprintf("%v:%v", environment.AppConfigs.App.Host, environment.AppConfigs.App.Port)
+func Run(ctx context.Context, cfg *environment.Configs, logger *console.Logger) {
+	hostPath := fmt.Sprintf("%v:%v", cfg.App.Host, cfg.App.Port)
 
 	// инициализция зависимостей (работа с БД, репо и сервис)
 	db := memory.NewDataBase()
@@ -26,12 +25,12 @@ func Run() {
 	taskService := service.NewTaskService(storage)
 
 	mux := http.NewServeMux()
-	handlers.SetupSwaggerRoute(mux)
+	handlers.SetupSwaggerRoute(mux, cfg)
 
 	healtHandler := handlers.NewHealthHandler()
-	healtHandler.RegisterRoutes(mux)
-	taskHandler := handlers.NewTaskHandler(taskService, console.Log)
-	taskHandler.RegisterRoutes(mux)
+	healtHandler.RegisterRoutes(mux, cfg)
+	taskHandler := handlers.NewTaskHandler(taskService, logger)
+	taskHandler.RegisterRoutes(mux, cfg)
 
 	richHandlers := middleware.ChainMiddleware(
 		mux,
@@ -41,10 +40,10 @@ func Run() {
 		middleware.HeaderMiddleware,
 	)
 
-	console.Log.Info(fmt.Sprintf("Старт сервера на: %v", hostPath))
+	logger.Info(fmt.Sprintf("Старт сервера на: %v", hostPath))
 	err := http.ListenAndServe(hostPath, richHandlers)
 	if err != nil {
-		console.Log.Error(fmt.Sprintf("Не удалось запустить сервер... %v", err))
+		logger.Error(fmt.Sprintf("Не удалось запустить сервер... %v", err))
 		os.Exit(1)
 	}
 }

@@ -25,13 +25,13 @@ func NewTaskHandler(srv service.TaskService, logger *console.Logger) *TaskHandle
 	}
 }
 
-func (h *TaskHandler) RegisterRoutes(mux *http.ServeMux) {
-	VersionRoute(mux, "GET", environment.AppConfigs.Api.Version, "tasks", h.GetAllTasks)
-	VersionRoute(mux, "POST", environment.AppConfigs.Api.Version, "tasks", h.CreateTask)
-	VersionRoute(mux, "GET", environment.AppConfigs.Api.Version, "tasks/{id}", h.GetTaskByID)
-	VersionRoute(mux, "DELETE", environment.AppConfigs.Api.Version, "tasks/{id}", h.DeleteTaskByID)
-	VersionRoute(mux, "PUT", environment.AppConfigs.Api.Version, "tasks/{id}", h.UpdateTaskByID)
-	VersionRoute(mux, "GET", environment.AppConfigs.Api.Version, "tasks/status/{status}", h.GetTaskByStatus)
+func (h *TaskHandler) RegisterRoutes(mux *http.ServeMux, cfg *environment.Configs) {
+	VersionRoute(mux, "GET", cfg, cfg.Api.Version, "tasks", h.GetAllTasks)
+	VersionRoute(mux, "POST", cfg, cfg.Api.Version, "tasks", h.CreateTask)
+	VersionRoute(mux, "GET", cfg, cfg.Api.Version, "tasks/{id}", h.GetTaskByID)
+	VersionRoute(mux, "DELETE", cfg, cfg.Api.Version, "tasks/{id}", h.DeleteTaskByID)
+	VersionRoute(mux, "PUT", cfg, cfg.Api.Version, "tasks/{id}", h.UpdateTaskByID)
+	VersionRoute(mux, "GET", cfg, cfg.Api.Version, "tasks/status/{status}", h.GetTaskByStatus)
 }
 
 // @Summary Список задач

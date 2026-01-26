@@ -18,12 +18,12 @@ func NewConfigs() *Configs {
 
 	AppConfigs = &Configs{
 		Api: ApiConf{
-			Prefix:  getEnv("API_PREFIX", "todo"),
+			Prefix:  getEnv("API_PREFIX", "api"),
 			Version: getEnv("API_VERSION", "v1"),
 		},
 		App: AppConf{
 			Host:     getEnv("APP_HOST", "localhost"),
-			Port:     getEnv("APP_PORT", 8181),
+			Port:     getEnv("APP_PORT", 8081),
 			LogLevel: getEnv("APP_LOG_LEVEL", 20),
 		},
 		Utils: UtilsConf{
