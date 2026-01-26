@@ -93,3 +93,51 @@ lefthook run pre-commit --commands="lint"
 ```bash
 LEFTHOOK=0 git commit -m "message"
 ```
+
+
+## Автоматическое код-ревью с Perplexity
+
+Workflow `pr-review.yml` автоматически запускается при создании или обновлении Pull Request в ветку `master` или `main` и выполняет интеллектуальное код-ревью с помощью Perplexity AI.
+
+### Что проверяется:
+
+- Потенциальные баги и ошибки
+- Безопасность (SQL injection, XSS, обработка ошибок)
+- Производительность и оптимизации
+- Качество кода и Go best practices
+- Наличие и качество тестов
+- Документация и комментарии
+- Архитектура и паттерны проектирования
+- Дублирование кода и рефакторинг
+
+
+> При форке перейдите в настройки репозитория: `Settings` -> `Secrets and variables` -> `Actions` -> `New repository secret` и добавьте `PERPLEXITY_API_KEY`
+
+### Локальный запуск perplexity_review
+
+Вы можете запустить скрипт локально:
+
+Установка окружения и зависимостей:
+
+```bash
+python -m venv venv 
+source venv/bin/activate
+pip install requests
+```
+
+Экспорт необходимых переменных:
+
+```bash
+export PERPLEXITY_API_KEY="your-api-key"
+export PERPLEXITY_AI_MODEL_NAME="sonar-pro"
+export GITHUB_TOKEN="your-github-token"
+export PR_NUMBER="123"
+export REPO_NAME="username/repo"
+export PR_DIFF="$(git diff master)"
+```
+
+Запуск:
+
+```bash
+python .github/scripts/perplexity_review.py
+```

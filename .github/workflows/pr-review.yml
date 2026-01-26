@@ -74,5 +74,5 @@ jobs:
           echo "### 🤖 AI Code Review Completed" >> $GITHUB_STEP_SUMMARY
           echo "" >> $GITHUB_STEP_SUMMARY
           echo "Pull Request: #${{ github.event.pull_request.number }}" >> $GITHUB_STEP_SUMMARY
-          echo "Branch: ${{ github.event.pull_request.head.ref }} → ${{ github.event.pull_request.base.ref }}" >> $GITHUB_STEP_SUMMARY
+          echo "Branch: ${{ github.event.pull_request.head.ref }} -> ${{ github.event.pull_request.base.ref }}" >> $GITHUB_STEP_SUMMARY
 

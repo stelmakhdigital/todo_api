@@ -21,10 +21,10 @@ import (
 
 // main - точка входа в приложение
 // Реагирует graceful на сигналы
-// SIGINT  (Ctrl+C)    → Прерывание (graceful shutdown)
-// SIGTERM (kill)      → Завершение (graceful shutdown)
-// SIGKILL (kill -9)   → Убить немедленно (НЕ graceful)
-// SIGHUP              → Reload конфигурации (НЕ graceful)
+// SIGINT  (Ctrl+C)   - Прерывание (graceful shutdown)
+// SIGTERM (kill)     - Завершение (graceful shutdown)
+// SIGKILL (kill -9)  - Убить немедленно (НЕ graceful)
+// SIGHUP             - Reload конфигурации (НЕ graceful)
 func main() {
 	ctx, cancel := signal.NotifyContext(context.Background(), syscall.SIGINT, syscall.SIGTERM)
 	defer cancel()
