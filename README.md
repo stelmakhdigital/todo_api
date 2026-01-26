@@ -2,6 +2,9 @@
 
 ![API To-Do List Application](./assets/todo-cli-header.png)
 
+![Coverage](https://img.shields.io/endpoint?url=https://gist.githubusercontent.com/username/gist-id/raw/coverage-badge.json)
+
+
 ## Описание
 
 Небольшое REST-Api приложение для управления задачами. 
