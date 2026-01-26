@@ -17,13 +17,22 @@ Workflow `pr-review.yml` автоматически запускается пр�
 
 ### Настройка
 
-#### Добавить API ключ Perplexity в GitHub Secrets
+#### Добавить секреты Perplexity в GitHub Secrets
 
 1. Перейдите в настройки репозитория: `Settings` → `Secrets and variables` → `Actions`
-2. Нажмите `New repository secret`
-3. Имя: `PERPLEXITY_API_KEY`
-4. Значение: ваш API ключ от Perplexity AI
-5. Сохраните
+2. Добавьте **обязательный** секрет:
+   - Нажмите `New repository secret`
+   - Имя: `PERPLEXITY_API_KEY`
+   - Значение: ваш API ключ от Perplexity AI
+   - Сохраните
+
+3. Добавьте **опциональный** секрет (если хотите использовать другую модель):
+   - Нажмите `New repository secret`
+   - Имя: `PERPLEXITY_AI_MODEL_NAME`
+   - Значение: название модели (например, `sonar` или `sonar-reasoning-pro`)
+   - Сохраните
+   
+   **Примечание:** Если не указать `PERPLEXITY_AI_MODEL_NAME`, будет использоваться `sonar-pro` по умолчанию
 
 #### Получение API ключа Perplexity
 
@@ -67,6 +76,7 @@ pip install requests
 
 # Экспортируйте переменные
 export PERPLEXITY_API_KEY="your-api-key"
+export PERPLEXITY_AI_MODEL_NAME="sonar-pro"
 export GITHUB_TOKEN="your-github-token"
 export PR_NUMBER="123"
 export REPO_NAME="username/repo"
@@ -78,21 +88,26 @@ python .github/scripts/perplexity_review.py
 
 ### Настройка модели
 
-По умолчанию используется модель `llama-3.1-sonar-large-128k-online`. 
+По умолчанию используется модель `sonar-pro`. 
 
-Вы можете изменить модель в файле `.github/scripts/perplexity_review.py`:
+Вы можете изменить модель двумя способами:
+
+#### Способ 1: Через GitHub Secret (рекомендуется)
+
+Добавьте секрет `PERPLEXITY_AI_MODEL_NAME` в GitHub Settings с названием нужной модели.
+
+#### Способ 2: В коде
+
+Измените значение по умолчанию в файле `.github/scripts/perplexity_review.py`:
 
 ```python
-payload = {
-    "model": "llama-3.1-sonar-large-128k-online",  # или другая модель
-    ...
-}
+self.model_name = os.environ.get("PERPLEXITY_AI_MODEL_NAME", "sonar-pro")
 ```
 
-Доступные модели:
-- `llama-3.1-sonar-small-128k-online`
-- `llama-3.1-sonar-large-128k-online`
-- `llama-3.1-sonar-huge-128k-online`
+**Доступные модели:**
+- `sonar` - базовая модель
+- `sonar-pro` - расширенная модель (рекомендуется, используется по умолчанию)
+- `sonar-reasoning-pro` - для сложного анализа
 
 ### Ограничения
 
