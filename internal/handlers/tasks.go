@@ -76,7 +76,11 @@ func (h *TaskHandler) CreateTask(w http.ResponseWriter, r *http.Request) {
 		utils.ErrorResponseJSON(w, "Invalid JSON", http.StatusUnprocessableEntity)
 		return
 	}
-	defer r.Body.Close()
+	defer func() {
+		if err := r.Body.Close(); err != nil {
+			h.logger.Error(fmt.Errorf("failed to close request body: %w", err))
+		}
+	}()
 	createdTask, err := h.srv.Create(r.Context(), taskData)
 	if err != nil {
 		h.logger.Error(fmt.Errorf("(tasks)(CreateTask)(Create): %w", err))
@@ -170,7 +174,11 @@ func (h *TaskHandler) UpdateTaskByID(w http.ResponseWriter, r *http.Request) {
 		utils.ErrorResponseJSON(w, "Invalid JSON", http.StatusBadRequest)
 		return
 	}
-	defer r.Body.Close()
+	defer func() {
+		if err := r.Body.Close(); err != nil {
+			h.logger.Error(fmt.Errorf("failed to close request body: %w", err))
+		}
+	}()
 	updatedTask, err := h.srv.Update(r.Context(), taskID, taskData)
 	if err != nil {
 		h.logger.Error(fmt.Errorf("(tasks)(UpdateTaskByID)(Update): %w", err))
