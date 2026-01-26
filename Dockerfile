@@ -23,7 +23,7 @@ WORKDIR $WORKDIR_PROJECT
 RUN go install github.com/air-verse/air@latest && \
     mkdir -p tmp
 
-EXPOSE 8080
+EXPOSE 8081
 CMD ["air", "-c", ".air.toml"]
 
 # ========== BUILDER STAGE ==========
@@ -40,6 +40,10 @@ RUN CGO_ENABLED=0 GOOS=linux GOARCH=amd64 go build \
 FROM base AS production
 WORKDIR $WORKDIR_PROJECT
 
+ENV APP_PORT=8081 \
+    API_PREFIX=api \
+    API_VERSION=v1
+
 RUN addgroup -g 1001 -S appgroup && \
     adduser -u 1001 -S appuser -G appgroup
 
@@ -50,9 +54,9 @@ COPY --from=builder --chown=appuser:appgroup /app/bin/api /app/api
 COPY --chown=appuser:appgroup docs/ /app/docs/
 
 USER appuser
-EXPOSE 8080
+EXPOSE 8081
 
-# HEALTHCHECK --interval=30s --timeout=3s --start-period=5s --retries=3 \
-#     CMD wget --no-verbose --tries=1 --spider http://localhost:8080/api/v1/health || exit 1
+HEALTHCHECK --interval=30s --timeout=3s --start-period=5s --retries=3 \
+    CMD wget --no-verbose --tries=1 --spider http://localhost:${APP_PORT}/${API_PREFIX}/${API_VERSION}/liveness-probe || exit 1
 
 CMD ["/app/api"]
