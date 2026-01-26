@@ -20,7 +20,7 @@ jobs:
       
       - name: Run coverage
         run: |
-          go test -v -coverprofile=coverage.out ./...
+          go test -v -coverprofile=coverage.out -coverpkg=./internal/...,./configs/...,./cmd/... ./...
           
       - name: Calculate coverage
         id: coverage
@@ -45,7 +45,7 @@ jobs:
         uses: schneegans/dynamic-badges-action@v1.7.0
         with:
           auth: ${{ secrets.GIST_SECRET }}
-          gistID: ваш-gist-id
+          gistID: ${{ secrets.GIST_PUBLIC_ID }}
           filename: coverage-badge.json
           label: coverage
           message: ${{ steps.coverage.outputs.COVERAGE }}
