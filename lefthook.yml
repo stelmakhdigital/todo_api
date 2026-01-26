@@ -40,8 +40,8 @@ commit-msg:
   commands:
     commitlint:
       run: |
-        test -z "$(grep -E '^(build|feat|fix|docs|style|refactor|test|chore|update|new):' {1})" && \
-        echo "Коммит должен начинаться с тега (feat|fix|docs|...)" && exit 1 || exit 0
+        test -z "$(grep -E '^(build|feat|fix|docs|style|refactor|test|chore|update|new|lint):' {1})" && \
+        echo "Коммит должен начинаться с тега (feat|fix|docs|lint|...)" && exit 1 || exit 0
 
 
 post-checkout:
