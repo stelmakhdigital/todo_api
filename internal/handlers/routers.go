@@ -27,8 +27,8 @@ func SetupSwaggerRoute(mux *http.ServeMux) {
 
 // VersionRoute позволяет версионировать эндпоинты
 //
-// Например: VersionRoute(mux, "GET", "/api", "/v1", "/liveness-probe", h.LivenessProbe)
-func VersionRoute(mux *http.ServeMux, method, rootPath, version, urlPath string, handler http.HandlerFunc) {
-	fullPath := fmt.Sprintf("%s %s%s%s", method, rootPath, version, urlPath)
+// Например: VersionRoute(mux, "GET", "v1", "liveness-probe", h.LivenessProbe)
+func VersionRoute(mux *http.ServeMux, method, version, urlPath string, handler http.HandlerFunc) {
+	fullPath := fmt.Sprintf("%s %s/%s/%s", method, RootPath(), version, urlPath)
 	mux.HandleFunc(fullPath, handler)
 }

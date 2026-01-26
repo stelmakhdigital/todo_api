@@ -26,13 +26,12 @@ func Run() {
 	taskService := service.NewTaskService(storage)
 
 	mux := http.NewServeMux()
-	root := handlers.RootPath()
 	handlers.SetupSwaggerRoute(mux)
 
 	healtHandler := handlers.NewHealthHandler()
-	healtHandler.RegisterRoutes(mux, root)
-	taskHandler := handlers.NewTaskHandler(taskService)
-	taskHandler.RegisterRoutes(mux, root)
+	healtHandler.RegisterRoutes(mux)
+	taskHandler := handlers.NewTaskHandler(taskService, console.Log)
+	taskHandler.RegisterRoutes(mux)
 
 	richHandlers := middleware.ChainMiddleware(
 		mux,
