@@ -58,6 +58,7 @@ jobs:
       - name: Run Perplexity AI Review
         env:
           PERPLEXITY_API_KEY: ${{ secrets.PERPLEXITY_API_KEY }}
+          PERPLEXITY_AI_MODEL_NAME: ${{ secrets.PERPLEXITY_AI_MODEL_NAME }}
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           PR_NUMBER: ${{ github.event.pull_request.number }}
           REPO_NAME: ${{ github.repository }}

@@ -5,9 +5,7 @@
 
 import os
 import sys
-import json
 import requests
-from typing import List, Dict, Optional
 
 # Конфигурация
 PERPLEXITY_API_URL = "https://api.perplexity.ai/chat/completions"
@@ -22,6 +20,7 @@ class PerplexityReviewer:
         self.repo_name = os.environ.get("REPO_NAME")
         self.pr_diff = os.environ.get("PR_DIFF", "")
         self.changed_files = os.environ.get("CHANGED_FILES", "").strip().split("\n")
+        self.model_name = os.environ.get("PERPLEXITY_AI_MODEL_NAME", "sonar-pro")
         
         if not self.api_key:
             print("❌ PERPLEXITY_API_KEY не установлен!")
@@ -33,7 +32,7 @@ class PerplexityReviewer:
 
     def get_review_prompt(self) -> str:
         """Генерирует промпт для Perplexity AI"""
-        return f"""Ты - опытный Go разработчик и ментор. Проведи детальное код-ревью следующих изменений в Go проекте (TODO API).
+        return f"""Ты - опытный Go разработчик и ментор. Проведи детальное код-ревью следующих изменений в Go проекте (отвечай кратко и по делу).
 
 **Измененные файлы:**
 {chr(10).join(f'- {f}' for f in self.changed_files if f)}
@@ -73,7 +72,7 @@ class PerplexityReviewer:
 
 Будь конструктивным и конкретным. Указывай примеры кода и предлагай решения."""
 
-    def call_perplexity_api(self) -> Optional[str]:
+    def call_perplexity_api(self) -> str | None:
         """Вызывает Perplexity API для получения ревью"""
         headers = {
             "Authorization": f"Bearer {self.api_key}",
@@ -81,7 +80,7 @@ class PerplexityReviewer:
         }
         
         payload = {
-            "model": "llama-3.1-sonar-large-128k-online",
+            "model": self.model_name,
             "messages": [
                 {
                     "role": "system",
@@ -166,6 +165,7 @@ class PerplexityReviewer:
         print(f"📦 Репозиторий: {self.repo_name}")
         print(f"🔀 Pull Request: #{self.pr_number}")
         print(f"📄 Измененных файлов: {len([f for f in self.changed_files if f])}")
+        print(f"🤖 Модель: {self.model_name}")
         print("=" * 60)
         
         if not self.pr_diff.strip():
