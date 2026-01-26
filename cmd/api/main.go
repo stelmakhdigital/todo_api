@@ -2,7 +2,6 @@ package main
 
 import (
 	"context"
-	"os"
 	"os/signal"
 	"syscall"
 
@@ -27,7 +26,7 @@ import (
 // SIGKILL (kill -9)   → Убить немедленно (НЕ graceful)
 // SIGHUP              → Reload конфигурации (НЕ graceful)
 func main() {
-	ctx, cancel := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGINT, syscall.SIGTERM)
+	ctx, cancel := signal.NotifyContext(context.Background(), syscall.SIGINT, syscall.SIGTERM)
 	defer cancel()
 
 	cfg := environment.NewConfigs()
