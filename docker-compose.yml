@@ -4,6 +4,7 @@ x-environment-settings: &environment-settings
 
 services:
   todo-api-dev:
+    <<: *environment-settings
     container_name: todo_api_dev
     build:
       context: .

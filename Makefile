@@ -37,6 +37,18 @@ lint:
 	golangci-lint run ./...
 
 
+## - make test: Запуск тестов
+test:
+	@echo "Запуск тестов..."
+	go test -v ./...
+
+
+## - make test-race: Запуск тестов с race detector
+test-race:
+	@echo "Запуск тестов с race detector..."
+	go test -race -v ./...
+
+
 ## - make swagger: Генерация Swagger доки
 swagger:
 	@echo "Генерация Swagger.."
