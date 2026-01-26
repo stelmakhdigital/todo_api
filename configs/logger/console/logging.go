@@ -82,6 +82,6 @@ func (l *Logger) Error(message interface{}) {
 
 func (l *Logger) Critical(message interface{}) {
 	if logLevel <= criticalNumber {
-		l.error.Println(formatError(message))
+		l.critical.Println(formatError(message))
 	}
 }
