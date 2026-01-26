@@ -7,12 +7,19 @@ import (
 	"github.com/stelmakhdigital/todo_api/configs/environment"
 )
 
-func IsSkipURLPath(path string) bool {
-	urlString := environment.AppConfigs.Utils.SkipUrls
+func IsSkipURLPath(path string, cfg *environment.Configs) bool {
+	urlString := cfg.Utils.SkipUrls
+	if urlString == "" {
+		return false
+	}
+
 	skipPaths := make([]string, 0)
 
 	for url := range strings.SplitSeq(urlString, ",") {
-		skipPaths = append(skipPaths, strings.TrimSpace(url))
+		trimmed := strings.TrimSpace(url)
+		if trimmed != "" {
+			skipPaths = append(skipPaths, trimmed)
+		}
 	}
 
 	for _, prefix := range skipPaths {
