@@ -2,9 +2,9 @@ package memory
 
 import (
 	"sync"
-	"time"
 
 	"github.com/stelmakhdigital/todo_api/internal/models"
+	"github.com/stelmakhdigital/todo_api/internal/utils"
 )
 
 type DataBase interface {
@@ -81,7 +81,7 @@ func (db *memoryDB) Edit(id int, dataTask models.RequestUpdateTask) (*models.Tas
 	if dataTask.Status != nil {
 		task.Status = *dataTask.Status
 	}
-	task.UpdatedAt = time.Now()
+	task.UpdatedAt = utils.DateTimeWithoutMonotonicClock()
 
 	db.tasks[id] = task
 	return &task, nil
