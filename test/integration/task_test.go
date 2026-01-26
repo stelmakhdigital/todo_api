@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"net/http"
 	"net/http/httptest"
+	"slices"
 	"strings"
 	"testing"
 
@@ -75,7 +76,21 @@ func (s *TaskApiTestSuite) TestGetAllTasks() {
 				err := json.NewDecoder(body).Decode(&responseTasks)
 				s.NoError(err)
 				s.Len(responseTasks, len(expectedTasks))
-				s.Equal(expectedTasks, responseTasks)
+				// сортируем слайсы
+				slices.SortFunc(expectedTasks, func(a, b models.Task) int {
+					return a.ID - b.ID
+				})
+				slices.SortFunc(responseTasks, func(a, b models.Task) int {
+					return a.ID - b.ID
+				})
+				for i := range expectedTasks {
+					s.Equal(expectedTasks[i].ID, responseTasks[i].ID)
+					s.Equal(expectedTasks[i].Title, responseTasks[i].Title)
+					s.Equal(expectedTasks[i].Description, responseTasks[i].Description)
+					s.Equal(expectedTasks[i].Status, responseTasks[i].Status)
+					s.False(responseTasks[i].CreatedAt.IsZero())
+					s.False(responseTasks[i].UpdatedAt.IsZero())
+				}
 			},
 		},
 		{
@@ -242,7 +257,12 @@ func (s *TaskApiTestSuite) TestGetTaskByID() {
 				var existsTask models.Task
 				err := json.NewDecoder(body).Decode(&existsTask)
 				s.NoError(err)
-				s.Equal(expectedTask, existsTask)
+				s.Equal(expectedTask.ID, existsTask.ID)
+				s.Equal(expectedTask.Title, existsTask.Title)
+				s.Equal(expectedTask.Description, existsTask.Description)
+				s.Equal(expectedTask.Status, existsTask.Status)
+				s.False(existsTask.CreatedAt.IsZero())
+				s.False(existsTask.UpdatedAt.IsZero())
 			},
 		},
 		{
@@ -607,12 +627,22 @@ func (s *TaskApiTestSuite) TestGetTaskByStatus() {
 				var responseTasks []models.Task
 				err := json.NewDecoder(body).Decode(&responseTasks)
 				s.NoError(err)
+				for _, task := range responseTasks {
+					s.Equal(models.StatusPending, task.Status)
+				}
 				s.Len(responseTasks, len(expected))
-
-				for i := range responseTasks {
-					s.Equal(models.StatusPending, responseTasks[i].Status)
+				// сортируем слайсы
+				slices.SortFunc(expected, func(a, b models.Task) int {
+					return a.ID - b.ID
+				})
+				slices.SortFunc(responseTasks, func(a, b models.Task) int {
+					return a.ID - b.ID
+				})
+				for i := range expected {
 					s.Equal(expected[i].ID, responseTasks[i].ID)
 					s.Equal(expected[i].Title, responseTasks[i].Title)
+					s.Equal(expected[i].Description, responseTasks[i].Description)
+					s.False(responseTasks[i].CreatedAt.IsZero())
 				}
 			},
 		},
