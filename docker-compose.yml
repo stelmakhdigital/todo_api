@@ -1,6 +1,6 @@
 x-environment-settings: &environment-settings
   env_file: .env
-  restart: always
+  restart: unless-stopped
 
 services:
   todo-api-dev:
@@ -17,9 +17,7 @@ services:
       - .:/app
       # Кеш для go modules
       - go-modules:/go/pkg/mod
-      # Исключаем vendor и бинарники
-      - /app/vendor
-      - /app/bin
+      - /app/tmp
     profiles: [all, dev]
 
 volumes:

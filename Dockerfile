@@ -20,7 +20,8 @@ FROM base AS dev
 WORKDIR $WORKDIR_PROJECT
 
 # air для перезапуска приложения при изменении
-RUN go install github.com/air-verse/air@latest
+RUN go install github.com/air-verse/air@latest && \
+    mkdir -p tmp
 
 EXPOSE 8080
 CMD ["air", "-c", ".air.toml"]

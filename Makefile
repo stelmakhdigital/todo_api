@@ -12,11 +12,11 @@ help: Makefile
 	@echo "\n Выбор команды для "$(PROJECT)" проекта:"
 	@sed -n 's/^##//p' $< | column -t -s ':' |  sed -e 's/^/ /'
 
-# $(if condition,then,else)
+# $(if condition,then,else) - без пробелов
 
 ## - make build: Сборка проекта
 build:
-	$(if $(STAGE),BUILD_STAGE=${STAGE}, BUILD_STAGE=dev) \
+	$(if $(STAGE),BUILD_STAGE=${STAGE},BUILD_STAGE=dev) \
 	$(if $(TAG_VERSION),TAG=${TAG_VERSION}) \
 	docker compose -p ${PROJECT} --profile ${PROFILE} up --build -d --remove-orphans
 
