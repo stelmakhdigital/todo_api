@@ -2,7 +2,7 @@
 
 ![API To-Do List Application](./assets/todo-cli-header.png)
 
-![Coverage](https://img.shields.io/endpoint?url=https://gist.githubusercontent.com/username/gist-id/raw/coverage-badge.json)
+![Coverage](https://img.shields.io/endpoint?url=https://gist.githubusercontent.com/stelmakhdigital/598e3fb9a5017dd233089706c9a40309/raw/coverage-badge.json)
 
 
 ## Описание
