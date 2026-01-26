@@ -1,5 +1,5 @@
 # Базовый образ для сборки
-FROM golang:1.25.4-alpine AS base
+FROM golang:1.25.6-alpine AS base
 LABEL maintainer="Dmitry_Stelmakh"
 
 ENV WORKDIR_PROJECT=/app
