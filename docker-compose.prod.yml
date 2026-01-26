@@ -1,0 +1,18 @@
+x-environment-settings: &environment-settings
+  env_file: .env
+  restart: unless-stopped
+
+services:
+  todo-api-prod:
+    <<: *environment-settings
+    container_name: todo_api_prod
+    build:
+      context: .
+      dockerfile: Dockerfile
+      target: production
+    image: todo_api:prod
+    ports:
+      - "${APP_PORT:-8081}:8081"
+    # используем билд из образа
+    profiles: [prod]
+

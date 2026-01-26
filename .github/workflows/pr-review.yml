@@ -1,0 +1,78 @@
+name: AI Code Review with Perplexity
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened]
+    branches:
+      - master
+      - main
+
+jobs:
+  ai-review:
+    runs-on: ubuntu-latest
+    permissions:
+      pull-requests: write
+      contents: read
+    
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          ref: ${{ github.event.pull_request.head.sha }}
+
+      - name: Get changed files
+        id: changed-files
+        run: |
+          git fetch origin ${{ github.event.pull_request.base.ref }}
+          CHANGED_FILES=$(git diff --name-only origin/${{ github.event.pull_request.base.ref }}...HEAD | grep -E '\.(go|yml|yaml|json|md|Dockerfile)$' || true)
+          echo "files<<EOF" >> $GITHUB_OUTPUT
+          echo "$CHANGED_FILES" >> $GITHUB_OUTPUT
+          echo "EOF" >> $GITHUB_OUTPUT
+
+      - name: Get PR diff
+        id: pr-diff
+        run: |
+          git fetch origin ${{ github.event.pull_request.base.ref }}
+          DIFF=$(git diff origin/${{ github.event.pull_request.base.ref }}...HEAD)
+          
+          # Сохраняем diff в файл для удобства
+          echo "$DIFF" > /tmp/pr_diff.txt
+          
+          # Увеличиваем лимит до 40000 символов
+          # Python скрипт сам умно приоритизирует файлы
+          TRUNCATED_DIFF=$(echo "$DIFF" | head -c 40000)
+          
+          echo "diff<<EOF" >> $GITHUB_OUTPUT
+          echo "$TRUNCATED_DIFF" >> $GITHUB_OUTPUT
+          echo "EOF" >> $GITHUB_OUTPUT
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Install dependencies
+        run: |
+          pip install requests
+
+      - name: Run Perplexity AI Review
+        env:
+          PERPLEXITY_API_KEY: ${{ secrets.PERPLEXITY_API_KEY }}
+          PERPLEXITY_AI_MODEL_NAME: ${{ secrets.PERPLEXITY_AI_MODEL_NAME }}
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          REPO_NAME: ${{ github.repository }}
+          PR_DIFF: ${{ steps.pr-diff.outputs.diff }}
+          CHANGED_FILES: ${{ steps.changed-files.outputs.files }}
+        run: |
+          python .github/scripts/perplexity_review.py
+
+      - name: Summary
+        if: always()
+        run: |
+          echo "### 🤖 AI Code Review Completed" >> $GITHUB_STEP_SUMMARY
+          echo "" >> $GITHUB_STEP_SUMMARY
+          echo "Pull Request: #${{ github.event.pull_request.number }}" >> $GITHUB_STEP_SUMMARY
+          echo "Branch: ${{ github.event.pull_request.head.ref }} -> ${{ github.event.pull_request.base.ref }}" >> $GITHUB_STEP_SUMMARY
+
