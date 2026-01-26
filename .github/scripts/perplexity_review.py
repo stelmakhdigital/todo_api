@@ -6,10 +6,21 @@
 import os
 import sys
 import requests
+import re
 
-# Конфигурация
 PERPLEXITY_API_URL = "https://api.perplexity.ai/chat/completions"
 GITHUB_API_URL = "https://api.github.com"
+MAX_DIFF_SIZE = 25000
+FILE_PRIORITIES = {
+    '.go': 10,
+    '.yml': 8,
+    '.yaml': 8,
+    'Dockerfile': 9,
+    '.json': 7,
+    '.py': 9,
+    '.md': 3,
+    '.txt': 2,
+}
 
 
 class PerplexityReviewer:
@@ -29,17 +40,94 @@ class PerplexityReviewer:
         if not self.github_token:
             print("❌ GITHUB_TOKEN не установлен!")
             sys.exit(1)
+    
+    def split_diff_by_files(self) -> list[dict[str, str]]:
+        """Разбивает diff на отдельные файлы с приоритетами"""
+        file_diffs = []
+        current_file = None
+        current_diff = []
+        
+        for line in self.pr_diff.split('\n'):
+            # Новый файл начинается с "diff --git"
+            if line.startswith('diff --git'):
+                # Сохраняем предыдущий файл
+                if current_file and current_diff:
+                    file_diffs.append({
+                        'file': current_file,
+                        'diff': '\n'.join(current_diff),
+                        'priority': self._get_file_priority(current_file),
+                        'size': len('\n'.join(current_diff))
+                    })
+                
+                # Извлекаем имя файла
+                match = re.search(r'b/(.+)$', line)
+                current_file = match.group(1) if match else "unknown"
+                current_diff = [line]
+            else:
+                current_diff.append(line)
+        
+        # Добавляем последний файл
+        if current_file and current_diff:
+            file_diffs.append({
+                'file': current_file,
+                'diff': '\n'.join(current_diff),
+                'priority': self._get_file_priority(current_file),
+                'size': len('\n'.join(current_diff))
+            })
+        
+        # Сортируем по приоритету (выше = важнее)
+        file_diffs.sort(key=lambda x: x['priority'], reverse=True)
+        
+        return file_diffs
+    
+    def _get_file_priority(self, filename: str) -> int:
+        """Возвращает приоритет файла по расширению"""
+        for ext, priority in FILE_PRIORITIES.items():
+            if filename.endswith(ext) or ext in filename:
+                return priority
+        return 1  # Дефолтный приоритет
+    
+    def build_smart_diff(self, file_diffs: list[dict], max_size: int = MAX_DIFF_SIZE) -> tuple[str, list[str], list[str]]:
+        """
+        Собирает diff умно, приоритизируя важные файлы
+        Возвращает: (собранный_diff, включенные_файлы, пропущенные_файлы)
+        """
+        result_diff = []
+        included_files = []
+        skipped_files = []
+        current_size = 0
+        
+        for item in file_diffs:
+            new_size = current_size + item['size'] + 2  # +2 для переносов
+            
+            if new_size <= max_size:
+                result_diff.append(item['diff'])
+                included_files.append(f"{item['file']} (priority: {item['priority']})")
+                current_size = new_size
+            else:
+                skipped_files.append(f"{item['file']} (priority: {item['priority']}, size: {item['size']})")
+        
+        return '\n\n'.join(result_diff), included_files, skipped_files
 
-    def get_review_prompt(self) -> str:
+    def get_review_prompt(self, diff: str, included_files: list[str], skipped_files: list[str]) -> str:
         """Генерирует промпт для Perplexity AI"""
+        skipped_notice = ""
+        if skipped_files:
+            skipped_notice = f"""
+
+**⚠️ ВНИМАНИЕ: Некоторые файлы пропущены из-за размера diff:**
+{chr(10).join(f'- {f}' for f in skipped_files)}
+
+**Рекомендация:** Проверь эти файлы вручную или раздели PR на несколько меньших."""
+        
         return f"""Ты - опытный Go разработчик и ментор. Проведи детальное код-ревью следующих изменений в Go проекте (отвечай кратко и по делу).
 
-**Измененные файлы:**
-{chr(10).join(f'- {f}' for f in self.changed_files if f)}
+**Проверенные файлы (приоритизированы):**
+{chr(10).join(f'- {f}' for f in included_files)}{skipped_notice}
 
 **Diff изменений:**
 ```diff
-{self.pr_diff}
+{diff}
 ```
 
 **Задачи код-ревью:**
@@ -72,7 +160,7 @@ class PerplexityReviewer:
 
 Будь конструктивным и конкретным. Указывай примеры кода и предлагай решения."""
 
-    def call_perplexity_api(self) -> str | None:
+    def call_perplexity_api(self, prompt: str) -> str | None:
         """Вызывает Perplexity API для получения ревью"""
         headers = {
             "Authorization": f"Bearer {self.api_key}",
@@ -88,11 +176,11 @@ class PerplexityReviewer:
                 },
                 {
                     "role": "user",
-                    "content": self.get_review_prompt()
+                    "content": prompt
                 }
             ],
             "temperature": 0.2,
-            "max_tokens": 4000
+            "max_tokens": 6000
         }
         
         try:
@@ -166,21 +254,49 @@ class PerplexityReviewer:
         print(f"🔀 Pull Request: #{self.pr_number}")
         print(f"📄 Измененных файлов: {len([f for f in self.changed_files if f])}")
         print(f"🤖 Модель: {self.model_name}")
+        print(f"📊 Размер diff: {len(self.pr_diff)} символов")
         print("=" * 60)
         
         if not self.pr_diff.strip():
             print("⚠️ Diff пустой, нечего проверять")
             return
         
+        # Разбиваем diff на файлы и приоритизируем
+        print("🔍 Анализ и приоритизация файлов...")
+        file_diffs = self.split_diff_by_files()
+        
+        # Собираем умный diff с приоритетами
+        smart_diff, included_files, skipped_files = self.build_smart_diff(file_diffs)
+        
+        print(f"✅ Включено файлов: {len(included_files)}")
+        print(f"⚠️  Пропущено файлов: {len(skipped_files)}")
+        print(f"📊 Итоговый размер diff: {len(smart_diff)} символов")
+        
+        if skipped_files:
+            print("\n⚠️  ПРОПУЩЕННЫЕ ФАЙЛЫ (из-за размера):")
+            for f in skipped_files[:5]:  # Показываем первые 5
+                print(f"   - {f}")
+            if len(skipped_files) > 5:
+                print(f"   ... и еще {len(skipped_files) - 5}")
+        
+        print("=" * 60)
+        
+        # Генерируем промпт
+        prompt = self.get_review_prompt(smart_diff, included_files, skipped_files)
+        
         # Получаем ревью от Perplexity
-        review = self.call_perplexity_api()
+        review = self.call_perplexity_api(prompt)
         
         if not review:
             print("❌ Не удалось получить ревью от AI")
             sys.exit(1)
         
+        # Добавляем статистику в начало комментария
+        stats_section = self._build_stats_section(included_files, skipped_files)
+        full_review = stats_section + "\n\n" + review
+        
         # Публикуем комментарий
-        success = self.post_review_comment(review)
+        success = self.post_review_comment(full_review)
         
         if not success:
             print("❌ Не удалось опубликовать комментарий")
@@ -189,6 +305,26 @@ class PerplexityReviewer:
         print("=" * 60)
         print("✅ Код-ревью успешно завершено!")
         print("=" * 60)
+    
+    def _build_stats_section(self, included_files: list[str], skipped_files: list[str]) -> str:
+        """Создает секцию со статистикой проверки"""
+        stats = f"""### 📊 Статистика проверки
+
+**Проверено файлов:** {len(included_files)}  
+**Пропущено файлов:** {len(skipped_files)}"""
+        
+        if skipped_files:
+            stats += f"""
+
+<details>
+<summary>⚠️ Пропущенные файлы (нажмите чтобы развернуть)</summary>
+
+{chr(10).join(f'- `{f}`' for f in skipped_files)}
+
+**Рекомендация:** Проверьте эти файлы вручную или разделите PR на несколько меньших.
+</details>"""
+        
+        return stats
 
 
 def main():
