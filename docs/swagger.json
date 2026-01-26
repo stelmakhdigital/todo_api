@@ -10,7 +10,7 @@
         },
         "version": "1.0"
     },
-    "host": "localhost:8181",
+    "host": "localhost:8081",
     "basePath": "/api/v1",
     "paths": {
         "/api/v1/liveness-probe": {

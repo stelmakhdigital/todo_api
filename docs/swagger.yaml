@@ -41,7 +41,7 @@ definitions:
       updated:
         type: string
     type: object
-host: localhost:8181
+host: localhost:8081
 info:
   contact:
     email: stelmakh.digital@yandex.ru
