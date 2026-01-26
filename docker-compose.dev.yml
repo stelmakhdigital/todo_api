@@ -9,8 +9,8 @@ services:
     build:
       context: .
       dockerfile: Dockerfile
-      target: ${BUILD_STAGE:-dev}
-    image: todo_api:${TAG:-latest}
+      target: dev
+    image: todo_api:dev
     ports:
       - "${APP_PORT:-8081}:8081"
     volumes:
@@ -19,7 +19,8 @@ services:
       # Кеш для go modules
       - go-modules:/go/pkg/mod
       - /app/tmp
-    profiles: [all, dev]
+    profiles: [dev]
 
 volumes:
   go-modules:
+

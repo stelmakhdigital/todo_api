@@ -44,7 +44,8 @@ ENV APP_PORT=8081 \
     API_PREFIX=api \
     API_VERSION=v1
 
-RUN addgroup -g 1001 -S appgroup && \
+RUN apk add --no-cache wget && \
+    addgroup -g 1001 -S appgroup && \
     adduser -u 1001 -S appuser -G appgroup
 
 # копируем бинарники из builder
