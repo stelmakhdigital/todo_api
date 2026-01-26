@@ -45,9 +45,16 @@ func LoggingMiddleware(next http.Handler) http.Handler {
 
 		start := time.Now()
 		wrapped := newResponseWriter(w)
+
+		// Получаем request ID из контекста если есть
+		requestID := ""
+		if id := r.Context().Value("request_id"); id != nil {
+			requestID = fmt.Sprintf("[%v] ", id)
+		}
+
 		next.ServeHTTP(wrapped, r)
 		duration := time.Since(start)
-		console.Log.Info(fmt.Sprintf("[%v] [%d %v] [%v] - %v",
-			r.Method, wrapped.statusCode, http.StatusText(wrapped.statusCode), duration, r.URL))
+		console.Log.Info(fmt.Sprintf("%s[%v] [%d %v] [%v] - %v",
+			requestID, r.Method, wrapped.statusCode, http.StatusText(wrapped.statusCode), duration, r.URL))
 	})
 }
