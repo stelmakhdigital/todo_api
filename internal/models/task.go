@@ -86,19 +86,19 @@ func NewTask(id int, title, description, status string) (*Task, error) {
 func ValidateTask(title, description, status *string) error {
 	if status != nil {
 		if !Status(*status).Valid() {
-			return fmt.Errorf("Validation error (%w): %s", ErrInvalidStatus, *status)
+			return fmt.Errorf("validation error (%w): %s", ErrInvalidStatus, *status)
 		}
 	}
 	if title != nil {
 		// проверяем кол-во символов по Unicode через руны
 		if utf8.RuneCountInString(*title) <= 3 || utf8.RuneCountInString(*title) > 100 {
-			return fmt.Errorf("Validation error in the header (%w)", ErrTaskTitle)
+			return fmt.Errorf("validation error in the header (%w)", ErrTaskTitle)
 		}
 
 	}
 	if description != nil {
 		if utf8.RuneCountInString(*description) > 500 {
-			return fmt.Errorf("Validation error in the task description (%w)", ErrTaskDescription)
+			return fmt.Errorf("validation error in the task description (%w)", ErrTaskDescription)
 		}
 	}
 	return nil

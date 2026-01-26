@@ -43,7 +43,7 @@ func determineStatusCode(message interface{}, status int) int {
 func ResponseJSON(w http.ResponseWriter, data interface{}, status int) {
 	w.WriteHeader(status)
 	if err := json.NewEncoder(w).Encode(data); err != nil {
-		console.Log.Error(fmt.Errorf("Не удалось преобразовать в JSON: %w", err))
+		console.Log.Error(fmt.Errorf("не удалось преобразовать в JSON: %w", err))
 	}
 }
 
@@ -57,7 +57,7 @@ func ErrorResponseJSON(w http.ResponseWriter, message interface{}, status int) {
 	w.WriteHeader(newStatus)
 	err := json.NewEncoder(w).Encode(ErrorResponse{Error: http.StatusText(newStatus), Message: formatError(message), Code: newStatus})
 	if err != nil {
-		console.Log.Error(fmt.Errorf("Не удалось преобразовать в JSON: %w", err))
+		console.Log.Error(fmt.Errorf("не удалось преобразовать в JSON: %w", err))
 	}
 }
 
