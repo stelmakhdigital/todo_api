@@ -71,7 +71,7 @@ const docTemplate = `{
                 }
             }
         },
-        "/api/v1/tasks": {
+        "/tasks": {
             "get": {
                 "description": "Получить все задачи или создать новую",
                 "produces": [
@@ -131,11 +131,17 @@ const docTemplate = `{
                         "schema": {
                             "type": "string"
                         }
+                    },
+                    "422": {
+                        "description": "Unprocessable Entity",
+                        "schema": {
+                            "type": "string"
+                        }
                     }
                 }
             }
         },
-        "/api/v1/tasks/status/{status}": {
+        "/tasks/status/{status}": {
             "get": {
                 "description": "Получить определенную задачу по переданному статусу",
                 "produces": [
@@ -179,7 +185,7 @@ const docTemplate = `{
                 }
             }
         },
-        "/api/v1/tasks/{id}": {
+        "/tasks/{id}": {
             "get": {
                 "description": "Получить определенную задачу по переданному ID",
                 "produces": [

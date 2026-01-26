@@ -85,7 +85,7 @@ paths:
       summary: Проверка доступности баз данных сервиса
       tags:
       - Health
-  /api/v1/tasks:
+  /tasks:
     get:
       description: Получить все задачи или создать новую
       produces:
@@ -124,10 +124,14 @@ paths:
           description: Bad Request
           schema:
             type: string
+        "422":
+          description: Unprocessable Entity
+          schema:
+            type: string
       summary: Создать задачу
       tags:
       - Tasks
-  /api/v1/tasks/{id}:
+  /tasks/{id}:
     delete:
       description: Удаление определенной задачи по переданному ID
       parameters:
@@ -215,7 +219,7 @@ paths:
       summary: Обновить задачу по ID
       tags:
       - Tasks
-  /api/v1/tasks/status/{status}:
+  /tasks/status/{status}:
     get:
       description: Получить определенную задачу по переданному статусу
       parameters:
