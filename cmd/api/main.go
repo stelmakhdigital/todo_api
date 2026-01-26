@@ -2,6 +2,9 @@ package main
 
 import (
 	"context"
+	"os"
+	"os/signal"
+	"syscall"
 
 	"github.com/stelmakhdigital/todo_api/configs/environment"
 	"github.com/stelmakhdigital/todo_api/configs/logger/console"
@@ -17,8 +20,16 @@ import (
 // @contact.url https://github.com/stelmakhdigital
 // @contact.email stelmakh.digital@yandex.ru
 
+// main - точка входа в приложение
+// Реагирует graceful на сигналы
+// SIGINT  (Ctrl+C)    → Прерывание (graceful shutdown)
+// SIGTERM (kill)      → Завершение (graceful shutdown)
+// SIGKILL (kill -9)   → Убить немедленно (НЕ graceful)
+// SIGHUP              → Reload конфигурации (НЕ graceful)
 func main() {
-	ctx := context.Background()
+	ctx, cancel := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGINT, syscall.SIGTERM)
+	defer cancel()
+
 	cfg := environment.NewConfigs()
 	console.InitLogger(cfg.App.LogLevel)
 	logger := console.Log

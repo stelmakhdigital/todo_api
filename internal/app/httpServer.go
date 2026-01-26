@@ -16,9 +16,8 @@ import (
 	"github.com/stelmakhdigital/todo_api/internal/service"
 )
 
-func Run(ctx context.Context, cfg *environment.Configs, logger *console.Logger) {
-	hostPath := fmt.Sprintf("%v:%v", cfg.App.Host, cfg.App.Port)
-
+// setupBeforeRun - конфигурация приложения до старта сервера
+func setupBeforeRun(cfg *environment.Configs, logger *console.Logger) http.Handler {
 	// инициализция зависимостей (работа с БД, репо и сервис)
 	db := memory.NewDataBase()
 	storage := repository.NewStorage(db)
@@ -39,11 +38,47 @@ func Run(ctx context.Context, cfg *environment.Configs, logger *console.Logger) 
 		middleware.LoggingMiddleware,
 		middleware.HeaderMiddleware,
 	)
+	return richHandlers
+}
 
-	logger.Info(fmt.Sprintf("Старт сервера на: %v", hostPath))
-	err := http.ListenAndServe(hostPath, richHandlers)
-	if err != nil {
-		logger.Error(fmt.Sprintf("Не удалось запустить сервер... %v", err))
+// gracefulShurdown - позволяет правильно завершить работу приложения
+func gracefulShurdown(srv *http.Server, logger *console.Logger) {
+	logger.Info("Получен сигнал graceful shutdown...")
+
+	shutdownCtx, cancel := context.WithTimeout(context.Background(), 15*time.Second)
+	defer cancel()
+
+	if err := srv.Shutdown(shutdownCtx); err != nil {
+		logger.Error(fmt.Sprintf("Ошибка при остановке: %v", err))
 		os.Exit(1)
 	}
+
+	logger.Info("Сервер остановлен")
+}
+
+// Run - запуск сервера приложения
+func Run(ctx context.Context, cfg *environment.Configs, logger *console.Logger) {
+
+	appHandler := setupBeforeRun(cfg, logger)
+
+	hostPath := fmt.Sprintf("%v:%v", cfg.App.Host, cfg.App.Port)
+	srv := &http.Server{
+		Addr:           hostPath,
+		Handler:        appHandler,
+		ReadTimeout:    15 * time.Second,
+		WriteTimeout:   15 * time.Second,
+		IdleTimeout:    60 * time.Second,
+		MaxHeaderBytes: 1 << 20, // 1 MB
+	}
+	go func() {
+		logger.Info(fmt.Sprintf("Старт сервера на: %v", hostPath))
+
+		if err := srv.ListenAndServe(); err != nil && err != http.ErrServerClosed {
+			logger.Error(fmt.Sprintf("Не удалось запустить сервер... %v", err))
+			os.Exit(1)
+		}
+	}()
+	<-ctx.Done()
+
+	gracefulShurdown(srv, logger)
 }
