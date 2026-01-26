@@ -1,5 +1,5 @@
 .EXPORT_ALL_VARIABLES:
-.PHONY: build up swagger
+.PHONY: build up swagger test test-race
 
 PROJECT ?= "todo_api"
 PROFILE ?= dev
