@@ -5,46 +5,53 @@ import (
 	"strconv"
 
 	"github.com/joho/godotenv"
-	"github.com/stelmakhdigital/todo_api/configs/logger/console"
 )
 
-var AppConfigs *Configs
-
 func NewConfigs() *Configs {
-	err := godotenv.Load()
-	if err != nil {
-		console.Log.Warning("Не удалось найти .env файл. Используется системная конфигурация")
-	}
+	_ = godotenv.Load(".env")
+	// при ошибке просто используем системные переменные окружения
 
-	AppConfigs = &Configs{
+	port := getEnvInt("APP_PORT", 8081)
+	logLevel := mustAtoi(getEnv("APP_LOG_LEVEL", "20"), 20)
+
+	return &Configs{
 		Api: ApiConf{
 			Prefix:  getEnv("API_PREFIX", "api"),
 			Version: getEnv("API_VERSION", "v1"),
 		},
 		App: AppConf{
 			Host:     getEnv("APP_HOST", "localhost"),
-			Port:     getEnv("APP_PORT", 8081),
-			LogLevel: getEnv("APP_LOG_LEVEL", 20),
+			Port:     port,
+			LogLevel: logLevel,
 		},
 		Utils: UtilsConf{
 			SkipUrls: getEnv("APP_UTILS_SKIP_URLS", "swagger, liveness-probe, readiness-probe"),
 		},
 	}
-	return AppConfigs
 }
 
-func getEnv[T string | int](key string, defaultValue T) T {
+func getEnv(key string, defaultValue string) string {
 	value := os.Getenv(key)
 	if value == "" {
 		return defaultValue
 	}
-	switch any(defaultValue).(type) {
-	case int:
-		if intVal, err := strconv.Atoi(value); err == nil {
-			return any(intVal).(T)
-		}
-	case string:
-		return any(value).(T)
+	return value
+}
+
+func getEnvInt(key string, defaultValue int) int {
+	value := os.Getenv(key)
+	if value == "" {
+		return defaultValue
+	}
+	if intVal, err := strconv.Atoi(value); err == nil {
+		return intVal
+	}
+	return defaultValue
+}
+
+func mustAtoi(value string, defaultValue int) int {
+	if intVal, err := strconv.Atoi(value); err == nil {
+		return intVal
 	}
 	return defaultValue
 }
