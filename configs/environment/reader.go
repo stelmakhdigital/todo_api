@@ -38,18 +38,13 @@ func getEnv[T string | int](key string, defaultValue T) T {
 	if value == "" {
 		return defaultValue
 	}
-
-	var result any
 	switch any(defaultValue).(type) {
 	case int:
 		if intVal, err := strconv.Atoi(value); err == nil {
-			result = intVal
-		} else {
-			result = defaultValue
+			return any(intVal).(T)
 		}
 	case string:
-		result = value
+		return any(value).(T)
 	}
-
-	return result.(T)
+	return defaultValue
 }
