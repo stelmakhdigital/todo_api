@@ -34,7 +34,6 @@ func setupBeforeRun(cfg *environment.Configs, logger *console.Logger) http.Handl
 	richHandlers := middleware.ChainMiddleware(
 		mux,
 		middleware.WithTimeoutMiddleware(30*time.Second),
-		middleware.CloseClientMiddleware,
 		middleware.LoggingMiddleware,
 		middleware.HeaderMiddleware,
 	)
