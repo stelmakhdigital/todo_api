@@ -35,6 +35,10 @@ func (s *taskService) Create(ctx context.Context, dataTask models.RequestCreateT
 	if ctx.Err() != nil {
 		return nil, ctx.Err()
 	}
+	err := models.ValidateTask(&dataTask.Title, &dataTask.Description, nil)
+	if err != nil {
+		return nil, err
+	}
 	return s.repo.Create(ctx, dataTask)
 }
 
