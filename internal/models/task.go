@@ -5,17 +5,19 @@ import (
 	"fmt"
 	"time"
 	"unicode/utf8"
+
+	"github.com/stelmakhdigital/todo_api/internal/utils"
 )
 
 // type-alias
 type Status string
 
 var (
-	ErrInvalidStatus   = errors.New("некорректный статус")
-	ErrInvalidID       = errors.New("некорректный ID")
-	ErrTaskNotFound    = errors.New("задача не найдена")
-	ErrTaskTitle       = errors.New("допустимо от 3 до 100 символов")
-	ErrTaskDescription = errors.New("допустимо до 500 символов")
+	ErrInvalidStatus   = errors.New("invalid status")
+	ErrInvalidID       = errors.New("invalid ID")
+	ErrTaskNotFound    = errors.New("issue not found")
+	ErrTaskTitle       = errors.New("3 to 100 characters allowed")
+	ErrTaskDescription = errors.New("up to 500 characters allowed")
 )
 
 const (
@@ -69,13 +71,14 @@ func NewTask(id int, title, description, status string) (*Task, error) {
 	if err != nil {
 		return nil, err
 	}
+	now := utils.DateTimeWithoutMonotonicClock()
 	return &Task{
 		ID:          id,
 		Title:       title,
 		Description: description,
 		Status:      Status(status),
-		CreatedAt:   time.Now(),
-		UpdatedAt:   time.Now(),
+		CreatedAt:   now,
+		UpdatedAt:   now,
 	}, nil
 }
 
@@ -83,19 +86,19 @@ func NewTask(id int, title, description, status string) (*Task, error) {
 func ValidateTask(title, description, status *string) error {
 	if status != nil {
 		if !Status(*status).Valid() {
-			return fmt.Errorf("ошибка валидации (%w): %s", ErrInvalidStatus, *status)
+			return fmt.Errorf("Validation error (%w): %s", ErrInvalidStatus, *status)
 		}
 	}
 	if title != nil {
 		// проверяем кол-во символов по Unicode через руны
 		if utf8.RuneCountInString(*title) <= 3 || utf8.RuneCountInString(*title) > 100 {
-			return fmt.Errorf("ошибка в заголовке задачи (%w)", ErrTaskTitle)
+			return fmt.Errorf("Validation error in the header (%w)", ErrTaskTitle)
 		}
 
 	}
 	if description != nil {
 		if utf8.RuneCountInString(*description) > 500 {
-			return fmt.Errorf("ошибка в описании задачи (%w)", ErrTaskDescription)
+			return fmt.Errorf("Validation error in the task description (%w)", ErrTaskDescription)
 		}
 	}
 	return nil
