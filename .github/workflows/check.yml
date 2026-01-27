@@ -1,0 +1,148 @@
+name: Check and Tests
+
+on:
+  push:
+    branches: [dev, master, main]
+  pull_request:
+    branches: [dev, master, main]
+
+
+jobs:
+
+  check:
+    name: Check Package Format Lint and Security
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Setup Go
+        uses: actions/setup-go@v5
+        with:
+          go-version: '1.25.6'
+          cache: true
+
+      - name: Install dependencies
+        run: go mod download
+
+      - name: Verify dependencies
+        run: go mod verify
+
+      - name: Check go mod tidy
+        run: |
+          go mod tidy
+          if ! git diff --exit-code go.mod go.sum; then
+            echo "go.mod or go.sum needs to be updated. Run 'go mod tidy'"
+            exit 1
+          fi
+
+      - name: Check code formatting
+        run: |
+          unformatted=$(gofmt -l .)
+          if [ -n "$unformatted" ]; then
+            echo "Unformatted files found:"
+            echo "$unformatted"
+            exit 1
+          fi
+
+      - name: Verify Swagger documentation generation
+        run: |
+          go install github.com/swaggo/swag/cmd/swag@latest
+          export PATH="$PATH:$(go env GOPATH)/bin"
+          swag init --parseDependency --parseInternal -g "./cmd/api/main.go"
+          if ! git diff --exit-code docs/; then
+            echo "Swagger documentation is out of date. Run 'make swagger'"
+            exit 1
+          fi
+
+      - name: Run linter
+        uses: golangci/golangci-lint-action@v7
+        with:
+          version: latest
+          args: --timeout=5m
+
+      - name: Run gosec security scanner
+        uses: securego/gosec@master
+        with:
+          args: '-no-fail -fmt json -out gosec-report.json ./...'
+        continue-on-error: true
+
+      - name: Check for vulnerabilities in dependencies
+        run: |
+          go install golang.org/x/vuln/cmd/govulncheck@latest
+          export PATH="$PATH:$(go env GOPATH)/bin"
+          govulncheck ./...
+
+  test:
+    name: Tests
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Setup Go
+        uses: actions/setup-go@v5
+        with:
+          go-version: '1.25.6'
+          cache: true
+
+      - name: Install dependencies
+        run: go mod download
+
+      - name: Run tests with race detector and coverage
+        run: |
+          go test -race -v -coverprofile=coverage.out -coverpkg=./internal/...,./configs/...,./cmd/... ./...
+
+      - name: Upload coverage artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: coverage-report
+          path: coverage.out
+          retention-days: 7
+
+  badge:
+    name: Coverage Badge
+    runs-on: ubuntu-latest
+    needs: [test, check]
+    if: github.event_name == 'push' && (github.ref == 'refs/heads/master' || github.ref == 'refs/heads/main')
+    steps:
+      - name: Setup Go
+        uses: actions/setup-go@v5
+        with:
+          go-version: '1.25.6'
+
+      - name: Download coverage artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: coverage-report
+
+      - name: Calculate coverage
+        id: coverage
+        run: |
+          total=$(go tool cover -func=coverage.out | grep total | awk '{print $3}' | sed 's/%//')
+          echo "COVERAGE=${total}" >> $GITHUB_OUTPUT
+          
+          # Определяем цвет (используем awk вместо bc для совместимости)
+          if awk "BEGIN {exit !($total >= 90)}"; then
+            echo "COLOR=brightgreen" >> $GITHUB_OUTPUT
+          elif awk "BEGIN {exit !($total >= 80)}"; then
+            echo "COLOR=green" >> $GITHUB_OUTPUT
+          elif awk "BEGIN {exit !($total >= 70)}"; then
+            echo "COLOR=yellow" >> $GITHUB_OUTPUT
+          elif awk "BEGIN {exit !($total >= 50)}"; then
+            echo "COLOR=orange" >> $GITHUB_OUTPUT
+          else
+            echo "COLOR=red" >> $GITHUB_OUTPUT
+          fi
+          
+      - name: Create coverage badge
+        uses: schneegans/dynamic-badges-action@v1.7.0
+        with:
+          auth: ${{ secrets.GIST_SECRET }}
+          gistID: ${{ secrets.GIST_PUBLIC_ID }}
+          filename: coverage-badge.json
+          label: coverage
+          message: ${{ steps.coverage.outputs.COVERAGE }}
+          valColorRange: ${{ steps.coverage.outputs.COVERAGE }}
+          maxColorRange: 100
+          minColorRange: 0
